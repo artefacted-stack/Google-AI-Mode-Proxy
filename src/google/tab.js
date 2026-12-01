@@ -40,7 +40,8 @@ export const tab = {
   readScript: () => 'return document.body?document.body.innerText:""',
 
   resolve: async () => {
-    const tabs = tab.parse(tab.pageText(await cli.run({ action: 'list_tabs' })));
+    const first = tab.pageText(await cli.run({ action: 'list_tabs' }));
+    const tabs = tab.parse(first);
     const ready = tabs.find((entry) => new RegExp(constants.udmTabSource, 'i').test(entry.url));
     if (ready) return ready.id;
 
@@ -54,9 +55,14 @@ export const tab = {
 
     if (tabs.length === 0) await cli.run({ action: 'new_tab', url: constants.thinkingUrl });
     await cli.run({ action: 'new_tab', url: constants.searchUrl });
-    const created = tab
-      .parse(tab.pageText(await cli.run({ action: 'list_tabs' })))
-      .find((entry) => new RegExp(constants.googleTabSource, 'i').test(entry.url));
+    const second = tab.pageText(await cli.run({ action: 'list_tabs' }));
+    const created = tab.parse(second).find((entry) => new RegExp(constants.googleTabSource, 'i').test(entry.url));
+    if (created === undefined) {
+      throw errors.create(
+        constants.codes.formNotReady,
+        `google tab not found after new_tab, list_tabs returned: ${second.slice(0, 300)}`
+      );
+    }
     await cli.run({ action: 'set_user_agent', tab_id: created.id, user_agent: config.tabUserAgent });
     await tab.delay(constants.tabSettleMs);
     return created.id;
