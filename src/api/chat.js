@@ -62,21 +62,15 @@ export const chat = async (req, res) => {
     const tabId = await tab.resolve();
     const { prompt } = buildPrompt(messages, schemas, state.threadFresh);
     const onPartial = stream !== null && schemas === null ? (partial) => stream.push(partial) : null;
-    let answer = await ask(tabId, prompt, onPartial);
+    const answer = await ask(tabId, prompt, onPartial);
     state.primed = true;
-    let toolCalls = schemas === null ? null : tools.parse(answer);
-
-    if (schemas !== null && toolCalls === null && tools.strip(answer) !== answer) {
-      answer = await ask(tabId, constants.retryHint);
-      toolCalls = tools.parse(answer);
-    }
-
+    const parsed = schemas === null ? null : tools.parse(answer);
+    let toolCalls = parsed === null || parsed.calls.length === 0 ? null : parsed.calls;
     let content = answer;
 
     if (schemas !== null) {
       if (toolCalls === null) {
-        const stripped = tools.strip(answer);
-        content = stripped === '' ? constants.invalidCallNote : stripped;
+        if (parsed !== null) content = parsed.text === '' ? constants.invalidCallNote : parsed.text;
       } else {
         const call = toolCalls[0].function;
         const signature = `${call.name}:${call.arguments}`;

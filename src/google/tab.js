@@ -35,9 +35,11 @@ export const tab = {
     `return (()=>{const field=[...document.querySelectorAll("textarea")].find(e=>e.offsetHeight>0);` +
     'if(!field)return ' +
     tab.literal(constants.inputMissing) +
-    ';field.focus();field.value="";' +
-    `document.execCommand("insertText",false,${tab.literal(prompt)});` +
-    `return ${tab.literal(constants.inputReady)};})()`,
+    `;const p=${tab.literal(prompt)};const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set;` +
+    'setter.call(field,"");field.dispatchEvent(new Event("input",{bubbles:true}));' +
+    'field.focus();field.select();document.execCommand("delete",false,null);' +
+    'document.execCommand("insertText",false,p);' +
+    `return field.value===p?${tab.literal(constants.inputReady)}:${tab.literal(constants.inputMismatch)};})()`,
 
   clickScript: () =>
     'return (()=>{const button=document.querySelector("button[aria-label*=Ask],button[type=submit]");' +

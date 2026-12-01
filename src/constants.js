@@ -58,6 +58,7 @@ export const constants = {
 
   inputMissing: 'NO_TA',
   inputReady: 'OK',
+  inputMismatch: 'BAD_INPUT',
   clickReady: 'CLICKED',
 
   titleStub: '{"title":"Session","category":"code"}',
@@ -65,7 +66,6 @@ export const constants = {
   repeatLimit: 2,
   repeatExcerptChars: 300,
   repeatNote: 'Already executed, last result:',
-  retryHint: 'Your last message was not valid JSON. Re-emit that tool call now as one raw JSON line, no markdown, no prose. If no tool is needed, answer in prose.',
   invalidCallNote: 'Tool call rejected: arguments were not valid JSON. Retry with valid JSON.',
 
   codes: {
