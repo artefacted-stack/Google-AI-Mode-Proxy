@@ -3,6 +3,7 @@ export const state = {
   blockedUntil: 0,
   tabId: null,
   threadFresh: true,
+  primed: false,
   lastCall: '',
   repeatCount: 0
 };

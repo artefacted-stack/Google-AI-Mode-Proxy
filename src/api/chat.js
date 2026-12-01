@@ -6,6 +6,7 @@ import { state } from '../state.js';
 import { readBody } from '../http/body.js';
 import { reply } from '../http/reply.js';
 import { ask } from '../google/ask.js';
+import { tab } from '../google/tab.js';
 import { buildPrompt } from '../openai/prompt.js';
 import { tools } from '../openai/tools.js';
 import { response } from '../openai/response.js';
@@ -58,9 +59,11 @@ export const chat = async (req, res) => {
       return;
     }
 
+    const tabId = await tab.resolve();
     const { prompt } = buildPrompt(messages, schemas, state.threadFresh);
     const onPartial = stream !== null && schemas === null ? (partial) => stream.push(partial) : null;
-    const answer = await ask(prompt, onPartial);
+    const answer = await ask(tabId, prompt, onPartial);
+    state.primed = true;
     let toolCalls = schemas === null ? null : tools.parse(answer);
     let content = answer;
 

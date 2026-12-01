@@ -44,6 +44,7 @@ export const constants = {
   openedTabSource: 'new tab (\\d+)',
   udmTabSource: 'google\\.[a-z.]+/search\\?.*udm=50',
   googleTabSource: 'google\\.[a-z.]+/',
+  searchTabSource: 'google\\.[a-z.]+/search',
   titleStubSource: '"title"\\s*:.*"category"|generate a (?:short )?title',
 
   answerMark: 'AI Mode reply for ',
@@ -59,6 +60,7 @@ export const constants = {
   clickReady: 'CLICKED',
 
   titleStub: '{"title":"Session","category":"code"}',
+  echoAnchorMinChars: 12,
   repeatLimit: 2,
   repeatExcerptChars: 300,
   repeatNote: 'Already executed, last result:',

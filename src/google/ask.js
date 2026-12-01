@@ -4,8 +4,7 @@ import { errors } from '../errors.js';
 import { extract } from './extract.js';
 import { tab } from './tab.js';
 
-export const ask = async (prompt, onPartial = null) => {
-  const tabId = await tab.resolve();
+export const ask = async (tabId, prompt, onPartial = null) => {
   await tab.submit(tabId, prompt);
 
   const deadline = Date.now() + config.answerBudgetMs;

@@ -81,12 +81,19 @@ export const tab = {
     const searching = tabs.find((entry) => new RegExp(constants.udmTabSource, 'i').test(entry.url));
     if (searching !== undefined) {
       state.tabId = searching.id;
-      state.threadFresh = false;
+      state.threadFresh = !state.primed;
       return searching.id;
     }
 
     const owned = tabs.find((entry) => entry.id === state.tabId);
-    if (owned !== undefined) return tab.open(owned.id);
+    if (owned !== undefined) {
+      const stillSearching = owned.url === '' || new RegExp(constants.searchTabSource, 'i').test(owned.url);
+      if (stillSearching) {
+        state.threadFresh = !state.primed;
+        return owned.id;
+      }
+      return tab.open(owned.id);
+    }
 
     const googleTab = tabs.find((entry) => new RegExp(constants.googleTabSource, 'i').test(entry.url));
     if (googleTab !== undefined) return tab.open(googleTab.id);

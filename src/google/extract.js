@@ -5,15 +5,23 @@ export const extract = (pageText, query) => {
   if (marker === -1) return '';
 
   const afterMarker = marker + constants.answerMark.length;
-  const anchor = query
-    .trim()
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
-    .pop();
+  const echo = query.trim();
+  const tail = pageText.slice(afterMarker);
+  const trimmed = tail.replace(/^\s+/, '');
 
-  const anchorAt = anchor === undefined ? -1 : pageText.indexOf(anchor, afterMarker);
-  const start = anchorAt === -1 ? afterMarker : anchorAt + anchor.length;
+  let start;
+  if (echo !== '' && trimmed.startsWith(echo)) {
+    start = afterMarker + (tail.length - trimmed.length) + echo.length;
+  } else {
+    const anchor = echo
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length >= constants.echoAnchorMinChars)
+      .pop();
+    const found = anchor === undefined ? -1 : pageText.indexOf(anchor, afterMarker);
+    start = found === -1 ? afterMarker : found + anchor.length;
+  }
+
   const lineEnd = pageText.indexOf('\n', start);
   const rest = pageText.slice(lineEnd === -1 ? start : lineEnd + 1);
 
