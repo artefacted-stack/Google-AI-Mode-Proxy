@@ -1,10 +1,12 @@
 import { config } from '../config.js';
 import { constants } from '../constants.js';
 import { errors } from '../errors.js';
+import { state } from '../state.js';
 import { cli } from './cli.js';
 
 export const tab = {
-  pageText: (result) => String(result?.data?.text ?? ''),
+  pageText: (result) =>
+    String(result?.data?.text ?? '').replace(new RegExp(constants.tabSuffixSource, 'i'), ''),
 
   delay: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 
@@ -14,8 +16,19 @@ export const tab = {
     const pattern = new RegExp(constants.tabLineSource, 'g');
     const tabs = [];
     let match;
-    while ((match = pattern.exec(listing)) !== null) tabs.push({ id: Number(match[1]), url: match[2].trim() });
+    while ((match = pattern.exec(listing)) !== null) {
+      const url = match[2].match(new RegExp(constants.tabUrlSource, 'i'));
+      tabs.push({ id: Number(match[1]), url: url === null ? '' : url[0] });
+    }
     return tabs;
+  },
+
+  parseOpened: (message) => {
+    const match = message.match(new RegExp(constants.openedTabSource, 'i'));
+    if (match === null) {
+      throw errors.create(constants.codes.formNotReady, `new_tab did not report a tab id: ${message.slice(0, 200)}`);
+    }
+    return Number(match[1]);
   },
 
   insertScript: (prompt) =>
@@ -39,44 +52,56 @@ export const tab = {
 
   readScript: () => 'return document.body?document.body.innerText:""',
 
+  open: async (tabId) => {
+    await cli.run({ action: 'navigate', tab_id: tabId, url: constants.searchUrl });
+    await cli.run({ action: 'set_user_agent', tab_id: tabId, user_agent: config.tabUserAgent });
+    await tab.delay(constants.tabSettleMs);
+    state.tabId = tabId;
+    return tabId;
+  },
+
+  create: async () => {
+    const opened = tab.pageText(await cli.run({ action: 'new_tab', url: constants.searchUrl }));
+    const tabId = tab.parseOpened(opened);
+    await cli.run({ action: 'set_user_agent', tab_id: tabId, user_agent: config.tabUserAgent });
+    await tab.delay(constants.tabSettleMs);
+    state.tabId = tabId;
+    return tabId;
+  },
+
   resolve: async () => {
-    const first = tab.pageText(await cli.run({ action: 'list_tabs' }));
-    const tabs = tab.parse(first);
-    const ready = tabs.find((entry) => new RegExp(constants.udmTabSource, 'i').test(entry.url));
-    if (ready) return ready.id;
+    const tabs = tab.parse(tab.pageText(await cli.run({ action: 'list_tabs' })));
+
+    const searching = tabs.find((entry) => new RegExp(constants.udmTabSource, 'i').test(entry.url));
+    if (searching !== undefined) {
+      state.tabId = searching.id;
+      return searching.id;
+    }
+
+    const owned = tabs.find((entry) => entry.id === state.tabId);
+    if (owned !== undefined) return tab.open(owned.id);
 
     const googleTab = tabs.find((entry) => new RegExp(constants.googleTabSource, 'i').test(entry.url));
-    if (googleTab) {
-      await cli.run({ action: 'navigate', tab_id: googleTab.id, url: constants.searchUrl });
-      await cli.run({ action: 'set_user_agent', tab_id: googleTab.id, user_agent: config.tabUserAgent });
-      await tab.delay(constants.tabSettleMs);
-      return googleTab.id;
-    }
+    if (googleTab !== undefined) return tab.open(googleTab.id);
 
-    if (tabs.length === 0) await cli.run({ action: 'new_tab', url: constants.thinkingUrl });
-    await cli.run({ action: 'new_tab', url: constants.searchUrl });
-    const second = tab.pageText(await cli.run({ action: 'list_tabs' }));
-    const created = tab.parse(second).find((entry) => new RegExp(constants.googleTabSource, 'i').test(entry.url));
-    if (created === undefined) {
-      throw errors.create(
-        constants.codes.formNotReady,
-        `google tab not found after new_tab, list_tabs returned: ${second.slice(0, 300)}`
-      );
-    }
-    await cli.run({ action: 'set_user_agent', tab_id: created.id, user_agent: config.tabUserAgent });
-    await tab.delay(constants.tabSettleMs);
-    return created.id;
+    if (tabs.length > 0) return tab.open(tabs[0].id);
+
+    return tab.create();
   },
 
   submit: async (tabId, prompt) => {
-    const inserted = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.insertScript(prompt) }));
-    if (!inserted.includes(constants.inputReady)) {
-      throw errors.create(constants.codes.formNotReady, `AI Mode input not found on tab ${tabId}`);
+    for (let attempt = 0; attempt < constants.inputAttempts; attempt += 1) {
+      const inserted = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.insertScript(prompt) }));
+      if (inserted.includes(constants.inputReady)) {
+        const clicked = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.clickScript() }));
+        if (!clicked.includes(constants.clickReady)) {
+          throw errors.create(constants.codes.formNotReady, `AI Mode submit button not reachable on tab ${tabId}`);
+        }
+        return;
+      }
+      await tab.delay(constants.inputRetryMs);
     }
-    const clicked = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.clickScript() }));
-    if (!clicked.includes(constants.clickReady)) {
-      throw errors.create(constants.codes.formNotReady, `AI Mode submit button not reachable on tab ${tabId}`);
-    }
+    throw errors.create(constants.codes.formNotReady, `AI Mode input not found on tab ${tabId} after ${constants.inputAttempts} attempts`);
   },
 
   read: async (tabId) => tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.readScript() }))

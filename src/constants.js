@@ -24,6 +24,8 @@ export const constants = {
   requestTimeoutMs: 240000,
   shutdownGraceMs: 5000,
   tabSettleMs: 2500,
+  inputAttempts: 20,
+  inputRetryMs: 500,
 
   toolsBudgetShare: 0.55,
   toolDescriptionChars: 64,
@@ -40,6 +42,9 @@ export const constants = {
   hiddenArgument: 'tool_title',
 
   tabLineSource: 'Tab\\s+(\\d+):([^\\n]*)',
+  tabUrlSource: 'https?://\\S+',
+  tabSuffixSource: '\\s*tab_id:\\s*\\d+\\s*$',
+  openedTabSource: 'new tab (\\d+)',
   udmTabSource: 'google\\.[a-z.]+/search\\?.*udm=50',
   googleTabSource: 'google\\.[a-z.]+/',
   webResultsSource: 'Here are (?:top |some )?web results|\\b10 sites\\b',
@@ -58,7 +63,6 @@ export const constants = {
   clickReady: 'CLICKED',
 
   titleStub: '{"title":"Session","category":"code"}',
-  thinkingUrl: 'about:blank',
 
   codes: {
     cliMissing: 'cli_missing',
