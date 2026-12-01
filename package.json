@@ -1,0 +1,13 @@
+{
+  "name": "google-ai-mode-proxy",
+  "version": "1.0.0",
+  "description": "Local OpenAI-compatible API proxy for Google AI Mode via minis-browser-use",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
