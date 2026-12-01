@@ -25,10 +25,10 @@ export const extract = (pageText, query) => {
   const lineEnd = pageText.indexOf('\n', start);
   const rest = pageText.slice(lineEnd === -1 ? start : lineEnd + 1);
 
-  const body = constants.cutMarks.reduce((acc, mark) => {
-    const at = acc.indexOf(mark);
-    return at === -1 ? acc : acc.slice(0, at);
-  }, rest);
+  const stop = constants.cutMarks
+    .map((mark) => rest.indexOf(mark))
+    .filter((at) => at !== -1)
+    .reduce((min, at) => (min === -1 || at < min ? at : min), -1);
 
-  return body.trim();
+  return (stop === -1 ? rest : rest.slice(0, stop)).trim();
 };

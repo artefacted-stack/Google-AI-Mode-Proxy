@@ -65,12 +65,21 @@ export const buildPrompt = (messages, tools, fresh) => {
     return lines.join('\n');
   })();
 
+  const callNames = new Map();
+  for (const message of messages) {
+    for (const call of message?.tool_calls ?? []) {
+      if (call?.id !== undefined && call?.function?.name !== undefined) callNames.set(call.id, call.function.name);
+    }
+  }
+
+  const toolLabel = (message) => message.name ?? callNames.get(message.tool_call_id) ?? constants.unknownTool;
+
   const last = messages[messages.length - 1];
 
   if (fresh === false && last !== undefined) {
     const delta =
       last.role === 'tool'
-        ? `TOOL RESULT (${last.name ?? 'tool'}): ${excerpt(text.flatten(last.content) || '(empty)', constants.toolTruncateAt)}`
+        ? `TOOL RESULT (${toolLabel(last)}): ${excerpt(text.flatten(last.content) || '(empty)', constants.toolTruncateAt)}`
         : text.flatten(last.content).trim().slice(0, constants.messageExcerptChars);
     return { prompt: delta };
   }
@@ -95,7 +104,7 @@ export const buildPrompt = (messages, tools, fresh) => {
     }
     if (message?.role === 'tool') {
       const value = text.flatten(message.content) || '(empty)';
-      lines.push(`TOOL RESULT (${message.name ?? 'tool'}): ${excerpt(value, constants.toolTruncateAt)}`);
+      lines.push(`TOOL RESULT (${toolLabel(message)}): ${excerpt(value, constants.toolTruncateAt)}`);
       continue;
     }
     const value = text.flatten(message.content).trim();
