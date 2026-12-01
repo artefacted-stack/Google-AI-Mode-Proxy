@@ -18,37 +18,26 @@ export const tab = {
     return tabs;
   },
 
-  submitScript: (prompt) =>
-    'return (async()=>{' +
-    `for(let i=0;i<${constants.inputPollAttempts};i++){` +
-    'const field=[...document.querySelectorAll("textarea")].find(e=>e.offsetHeight>0);' +
-    'if(field){' +
-    'field.focus();field.value="";' +
+  insertScript: (prompt) =>
+    `return (()=>{const field=[...document.querySelectorAll("textarea")].find(e=>e.offsetHeight>0);` +
+    'if(!field)return ' +
+    tab.literal(constants.inputMissing) +
+    ';field.focus();field.value="";' +
     `document.execCommand("insertText",false,${tab.literal(prompt)});` +
-    `await new Promise(r=>setTimeout(r,${constants.insertDelayMs}));` +
-    'const button=document.querySelector("button[aria-label*=Ask],button[type=submit]");' +
-    'if(button&&!button.disabled)button.click();' +
-    'else field.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",keyCode:13,bubbles:true}));' +
-    `return ${tab.literal(constants.inputReady)};` +
-    '}' +
-    `await new Promise(r=>setTimeout(r,${constants.inputPollDelayMs}));` +
-    '}' +
-    `return ${tab.literal(constants.inputMissing)};` +
-    '})()',
+    `return ${tab.literal(constants.inputReady)};})()`,
 
-  waitScript: (sliceMs) =>
-    'return (async()=>{' +
-    `const until=Date.now()+${sliceMs};` +
-    'const read=()=>document.body?document.body.innerText:"";' +
-    'while(Date.now()<until){' +
-    `await new Promise(r=>setTimeout(r,${constants.pageTickMs}));` +
-    'const body=read();' +
-    `if(body.indexOf(${tab.literal(constants.captchaMark)})>=0)return ${tab.literal(constants.statusCaptcha)}+"\\n";` +
-    `if(body.indexOf(${tab.literal(constants.limitMark)})>=0)return ${tab.literal(constants.statusLimit)}+"\\n";` +
-    `if(body.indexOf(${tab.literal(constants.readyMark)})>=0)return ${tab.literal(constants.statusReady)}+"\\n"+body;` +
-    '}' +
-    `return ${tab.literal(constants.statusPending)}+"\\n"+read();` +
-    '})()',
+  clickScript: () =>
+    'return (()=>{const button=document.querySelector("button[aria-label*=Ask],button[type=submit]");' +
+    'if(button&&!button.disabled){button.click();' +
+    `return ${tab.literal(constants.clickReady)};}` +
+    'const field=[...document.querySelectorAll("textarea")].find(e=>e.offsetHeight>0);' +
+    'if(!field)return ' +
+    tab.literal(constants.inputMissing) +
+    ';' +
+    'field.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",keyCode:13,bubbles:true}));' +
+    `return ${tab.literal(constants.clickReady)};})()`,
+
+  readScript: () => 'return document.body?document.body.innerText:""',
 
   resolve: async () => {
     const tabs = tab.parse(tab.pageText(await cli.run({ action: 'list_tabs' })));
@@ -74,15 +63,15 @@ export const tab = {
   },
 
   submit: async (tabId, prompt) => {
-    const outcome = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.submitScript(prompt) }));
-    if (!outcome.includes(constants.inputReady)) {
+    const inserted = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.insertScript(prompt) }));
+    if (!inserted.includes(constants.inputReady)) {
       throw errors.create(constants.codes.formNotReady, `AI Mode input not found on tab ${tabId}`);
+    }
+    const clicked = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.clickScript() }));
+    if (!clicked.includes(constants.clickReady)) {
+      throw errors.create(constants.codes.formNotReady, `AI Mode submit button not reachable on tab ${tabId}`);
     }
   },
 
-  wait: async (tabId, sliceMs) => {
-    const raw = tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.waitScript(sliceMs) }));
-    const breakAt = raw.indexOf('\n');
-    return { status: breakAt === -1 ? raw : raw.slice(0, breakAt), body: breakAt === -1 ? '' : raw.slice(breakAt + 1) };
-  }
+  read: async (tabId) => tab.pageText(await cli.run({ action: 'execute_js', tab_id: tabId, script: tab.readScript() }))
 };

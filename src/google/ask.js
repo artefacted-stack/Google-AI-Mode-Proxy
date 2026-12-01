@@ -8,24 +8,24 @@ export const ask = async (prompt, onPartial = null) => {
   const tabId = await tab.resolve();
   await tab.submit(tabId, prompt);
 
-  const sliceMs = onPartial ? constants.streamSliceMs : constants.answerSliceMs;
-  let waited = 0;
+  const deadline = Date.now() + config.answerBudgetMs;
+  let interval = constants.pollFirstMs;
   let previous = '';
   let stable = 0;
 
-  while (waited < config.answerBudgetMs) {
-    const { status, body } = await tab.wait(tabId, sliceMs);
-    waited += sliceMs;
+  while (Date.now() < deadline) {
+    await tab.delay(interval);
+    const body = await tab.read(tabId);
 
-    if (status === constants.statusCaptcha) throw errors.create(constants.codes.captcha, `Google captcha on tab ${tabId}`);
-    if (status === constants.statusLimit) throw errors.create(constants.codes.limit, `AI Mode limit reached on tab ${tabId}`);
+    if (body.includes(constants.captchaMark)) throw errors.create(constants.codes.captcha, `Google captcha on tab ${tabId}`);
+    if (body.includes(constants.limitMark)) throw errors.create(constants.codes.limit, `AI Mode limit reached on tab ${tabId}`);
 
     const answer = extract(body);
     const usable = answer !== '' && !answer.includes(constants.thinkingMark) && answer !== constants.skipMark;
 
     if (usable) {
       if (onPartial !== null && answer !== previous) onPartial(answer);
-      if (status === constants.statusReady) return answer;
+      if (body.includes(constants.readyMark)) return answer;
       if (answer === previous) {
         stable += 1;
         if (stable >= constants.stableReads) return answer;
@@ -34,6 +34,8 @@ export const ask = async (prompt, onPartial = null) => {
         previous = answer;
       }
     }
+
+    interval = Math.min(interval * constants.pollGrowth, constants.pollMaxMs);
   }
 
   throw errors.create(

@@ -14,8 +14,9 @@ export const constants = {
 
   cliTimeoutMs: 15000,
   cliMaxBufferBytes: 4194304,
-  answerSliceMs: 8000,
-  streamSliceMs: 1200,
+  pollFirstMs: 250,
+  pollGrowth: 1.4,
+  pollMaxMs: 900,
   stableReads: 2,
   keepAliveMs: 5000,
   headersTimeoutMs: 30000,
@@ -23,9 +24,6 @@ export const constants = {
   requestTimeoutMs: 240000,
   shutdownGraceMs: 5000,
   tabSettleMs: 2500,
-  inputPollAttempts: 25,
-  inputPollDelayMs: 200,
-  insertDelayMs: 150,
 
   toolsBudgetShare: 0.55,
   toolDescriptionChars: 64,
@@ -37,7 +35,6 @@ export const constants = {
   readRepeatLimit: 6,
   charsPerToken: 4,
   msPerSecond: 1000,
-  pageTickMs: 400,
   fileReadTool: 'file_read',
   fileReadPathKey: 'file_read_path',
   hiddenArgument: 'tool_title',
@@ -56,12 +53,9 @@ export const constants = {
   skipMark: 'Skip to previous prompt',
   cutMarks: ['\nSkip to previous prompt', '\nAI Mode response is ready', '\nAI can make mistakes'],
 
-  statusReady: 'READY',
-  statusPending: 'PENDING',
-  statusCaptcha: 'CAPTCHA',
-  statusLimit: 'LIMIT',
   inputMissing: 'NO_TA',
   inputReady: 'OK',
+  clickReady: 'CLICKED',
 
   titleStub: '{"title":"Session","category":"code"}',
   thinkingUrl: 'about:blank',
