@@ -1,3 +1,5 @@
+import { config } from './config.js';
+
 export const str = (c) => typeof c === 'string'
   ? c
   : Array.isArray(c)
@@ -57,9 +59,9 @@ export function buildPrompt(msgs, tools) {
     body = str(last.content).slice(0, 2800);
   }
 
-  if (!tools?.length) return { prompt: body.slice(0, 4150), doneKeys };
+  if (!tools?.length) return { prompt: body.slice(0, config.promptBudget), doneKeys };
 
-  const tList = tools.slice(0, 20).map(t => {
+  const tList = tools.slice(0, config.maxTools).map(t => {
     const fn = t.function || t;
     const props = Object.keys(fn.parameters?.properties || {}).join(',');
     return `${fn.name}(${props})`;
@@ -73,7 +75,7 @@ export function buildPrompt(msgs, tools) {
     'Tool JSON format ONLY (no markdown): {"tool_calls":[{"name":"tool_name","arguments":{}}]}';
 
   return {
-    prompt: (body + '\n\n' + adapter).slice(0, 4150),
+    prompt: (body + '\n\n' + adapter).slice(0, config.promptBudget),
     doneKeys
   };
 }

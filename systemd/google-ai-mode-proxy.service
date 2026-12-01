@@ -1,0 +1,19 @@
+[Unit]
+Description=Google AI Mode OpenAI-compatible proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/Google-AI-Mode-Proxy
+Environment=HOST=127.0.0.1
+Environment=PORT=3265
+Environment=PROXY_KEY=sk-local
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/google-ai-mode-proxy.log
+StandardError=append:/var/log/google-ai-mode-proxy.log
+
+[Install]
+WantedBy=multi-user.target
