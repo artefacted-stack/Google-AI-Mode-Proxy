@@ -63,7 +63,7 @@ export const chat = async (req, res) => {
     const answer = await ask(prompt, onPartial);
     const toolCalls = schemas === null ? null : tools.parse(answer);
     const stripped = schemas === null || toolCalls !== null ? answer : tools.strip(answer);
-    const content = stripped === '' ? answer : stripped;
+    const content = stripped === '' ? constants.invalidCallNote : stripped;
 
     if (stream === null) {
       reply.send(res, 200, response.completion({ id, created, model, promptChars: prompt.length, content, toolCalls }));

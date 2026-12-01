@@ -25,6 +25,39 @@ export const tools = (() => {
     return text;
   };
 
+  const repair = (value) => {
+    let text = value.replace(/,\s*([}\]])/g, '$1');
+    const stack = [];
+    let inString = false;
+    let escaped = false;
+    for (const char of text) {
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (char === '\\') escaped = true;
+        else if (char === '"') inString = false;
+        continue;
+      }
+      if (char === '"') inString = true;
+      else if (char === '{' || char === '[') stack.push(char === '{' ? '}' : ']');
+      else if (char === '}' || char === ']') stack.pop();
+    }
+    if (inString) text += '"';
+    while (stack.length > 0) text += stack.pop();
+    return text;
+  };
+
+  const read = (body) => {
+    try {
+      return JSON.parse(body);
+    } catch {
+      try {
+        return JSON.parse(repair(body));
+      } catch {
+        return null;
+      }
+    }
+  };
+
   const locate = (content) => {
     if (typeof content !== 'string') return null;
     const start = content.search(/\{\s*"(?:tool_calls|function_call|tool_call|name|tool)"\s*:/);
@@ -38,7 +71,8 @@ export const tools = (() => {
       const located = locate(content);
       if (located === null) return null;
 
-      const parsed = JSON.parse(located.body);
+      const parsed = read(located.body);
+      if (parsed === null) return null;
       const candidates = Array.isArray(parsed.tool_calls)
         ? parsed.tool_calls
         : parsed.function_call !== undefined || parsed.tool_call !== undefined

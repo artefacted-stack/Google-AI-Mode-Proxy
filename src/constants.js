@@ -59,6 +59,7 @@ export const constants = {
   clickReady: 'CLICKED',
 
   titleStub: '{"title":"Session","category":"code"}',
+  invalidCallNote: 'Tool call rejected: arguments were not valid JSON. Retry with valid JSON.',
 
   codes: {
     cliMissing: 'cli_missing',
