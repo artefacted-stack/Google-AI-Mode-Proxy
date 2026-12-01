@@ -9,11 +9,11 @@ WorkingDirectory=/opt/Google-AI-Mode-Proxy
 Environment=HOST=127.0.0.1
 Environment=PORT=3265
 Environment=PROXY_KEY=sk-local
-ExecStart=/usr/bin/node src/server.js
+ExecStart=/usr/bin/node src/index.js
 Restart=always
 RestartSec=5
-StandardOutput=append:/var/log/google-ai-mode-proxy.log
-StandardError=append:/var/log/google-ai-mode-proxy.log
+StandardOutput=journal
+StandardError=journal
 
 [Install]
 WantedBy=multi-user.target
