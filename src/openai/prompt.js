@@ -51,13 +51,8 @@ export const buildPrompt = (messages, tools, fresh) => {
     const delta =
       last.role === 'tool'
         ? `TOOL RESULT (${last.name ?? 'tool'}): ${excerpt(text.flatten(last.content) || '(empty)', constants.toolTruncateAt)}`
-        : `${last.role === 'assistant' ? 'ASSISTANT' : 'USER'}: ${text.flatten(last.content).trim().slice(0, constants.messageExcerptChars)}`;
-    const reminder =
-      tools === null
-        ? 'Answer in prose only.'
-        : 'ONE call max, raw JSON on a single line: {"tool_calls":[{"name":"NAME","arguments":{...}}]}. No fences, no prose around it, no repeats. Otherwise answer in prose.';
-    const blocks = tools === null ? [delta, reminder] : [delta, toolsBlock, reminder];
-    return { prompt: blocks.join('\n\n') };
+        : text.flatten(last.content).trim().slice(0, constants.messageExcerptChars);
+    return { prompt: delta };
   }
 
   const head = [contract, toolsBlock].join('\n\n');

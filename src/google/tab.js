@@ -58,6 +58,8 @@ export const tab = {
     await tab.delay(constants.tabSettleMs);
     state.tabId = tabId;
     state.threadFresh = true;
+    state.lastCall = '';
+    state.repeatCount = 0;
     return tabId;
   },
 
@@ -68,6 +70,8 @@ export const tab = {
     await tab.delay(constants.tabSettleMs);
     state.tabId = tabId;
     state.threadFresh = true;
+    state.lastCall = '';
+    state.repeatCount = 0;
     return tabId;
   },
 

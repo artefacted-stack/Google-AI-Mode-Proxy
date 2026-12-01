@@ -61,9 +61,26 @@ export const chat = async (req, res) => {
     const { prompt } = buildPrompt(messages, schemas, state.threadFresh);
     const onPartial = stream !== null && schemas === null ? (partial) => stream.push(partial) : null;
     const answer = await ask(prompt, onPartial);
-    const toolCalls = schemas === null ? null : tools.parse(answer);
-    const stripped = schemas === null || toolCalls !== null ? answer : tools.strip(answer);
-    const content = stripped === '' ? constants.invalidCallNote : stripped;
+    let toolCalls = schemas === null ? null : tools.parse(answer);
+    let content = answer;
+
+    if (schemas !== null) {
+      if (toolCalls === null) {
+        const stripped = tools.strip(answer);
+        content = stripped === '' ? constants.invalidCallNote : stripped;
+      } else {
+        const call = toolCalls[0].function;
+        const signature = `${call.name}:${call.arguments}`;
+        state.repeatCount = signature === state.lastCall ? state.repeatCount + 1 : 0;
+        state.lastCall = signature;
+        if (state.repeatCount >= constants.repeatLimit) {
+          toolCalls = null;
+          const lastResult = [...messages].reverse().find((message) => message?.role === 'tool');
+          const shown = lastResult === undefined ? '' : text.flatten(lastResult.content).slice(0, constants.repeatExcerptChars);
+          content = `${constants.repeatNote} ${shown}`.trim();
+        }
+      }
+    }
 
     if (stream === null) {
       reply.send(res, 200, response.completion({ id, created, model, promptChars: prompt.length, content, toolCalls }));

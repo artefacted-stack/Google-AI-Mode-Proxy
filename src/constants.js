@@ -59,6 +59,9 @@ export const constants = {
   clickReady: 'CLICKED',
 
   titleStub: '{"title":"Session","category":"code"}',
+  repeatLimit: 2,
+  repeatExcerptChars: 300,
+  repeatNote: 'Already executed, last result:',
   invalidCallNote: 'Tool call rejected: arguments were not valid JSON. Retry with valid JSON.',
 
   codes: {
