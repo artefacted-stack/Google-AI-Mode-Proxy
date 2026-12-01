@@ -29,6 +29,7 @@ export const constants = {
 
   toolsBudgetShare: 0.55,
   toolDescriptionChars: 64,
+  sampleArgumentKeys: 3,
   messageExcerptChars: 2800,
   toolExcerptChars: 750,
   toolTruncateAt: 1600,
@@ -53,7 +54,7 @@ export const constants = {
   captchaMark: 'unusual traffic',
   limitMark: 'hit your AI Mode limit',
   skipMark: 'Skip to previous prompt',
-  cutMarks: ['\nSkip to previous prompt', '\nAI Mode response is ready', '\nAI can make mistakes'],
+  cutMarks: ['Skip to previous prompt', 'AI Mode response is ready', 'AI can make mistakes'],
 
   inputMissing: 'NO_TA',
   inputReady: 'OK',
@@ -64,6 +65,7 @@ export const constants = {
   repeatLimit: 2,
   repeatExcerptChars: 300,
   repeatNote: 'Already executed, last result:',
+  retryHint: 'Your last message was not valid JSON. Re-emit that tool call now as one raw JSON line, no markdown, no prose. If no tool is needed, answer in prose.',
   invalidCallNote: 'Tool call rejected: arguments were not valid JSON. Retry with valid JSON.',
 
   codes: {

@@ -4,14 +4,34 @@ import { args } from './args.js';
 import { text } from './text.js';
 
 export const buildPrompt = (messages, tools, fresh) => {
+  const sampleValue = (spec) => {
+    const type = spec?.type ?? 'string';
+    if (type === 'number' || type === 'integer') return '0';
+    if (type === 'boolean') return 'false';
+    if (type === 'array') return '[]';
+    if (type === 'object') return '{}';
+    return '"text"';
+  };
+
+  const sample = (() => {
+    const first = tools?.[0];
+    if (first === undefined) return '{"tool_calls":[{"name":"NAME","arguments":{}}]}';
+    const fn = first.function ?? first;
+    const properties = fn.parameters?.properties ?? {};
+    const required = fn.parameters?.required ?? [];
+    const keys = (required.length > 0 ? required : Object.keys(properties)).slice(0, constants.sampleArgumentKeys);
+    const filled = keys.filter((key) => properties[key] !== undefined).map((key) => `"${key}":${sampleValue(properties[key])}`);
+    return `{"tool_calls":[{"name":"${fn.name}","arguments":{${filled.join(',')}}}]}`;
+  })();
+
   const contract = [
     'ROLE: reasoning core behind an OpenAI-compatible endpoint. Senior engineer: exact, terse, technically correct. No preamble, no restating the question, no apologies, no meta commentary, no emojis. Reply in the language of the latest message.',
     '',
     'ANSWER: GitHub-flavored Markdown, code in fenced blocks with a language tag. Result first, then only the context needed to trust it. Never invent paths, APIs, numbers or outputs.',
     '',
-    'CALL: at most ONE per turn, raw JSON on a single line and nothing else:',
-    '{"tool_calls":[{"name":"NAME","arguments":{...}}]}',
-    'No fences, no prose around it. Arguments must satisfy the schema: real absolute values, no placeholders, no extra keys. Never repeat a call already made. When the latest message is a tool result, call the next tool or answer.',
+    'CALL: at most ONE per turn, raw JSON on a single line and nothing else, exactly this shape:',
+    sample,
+    'arguments is always a JSON object, never a string, never prose. Real absolute values, no placeholders, no extra keys. Never repeat a call already made. When the latest message is a tool result, call the next tool or answer.',
     '',
     'FORBIDDEN: search results or link lists, asking permission, describing a call instead of emitting it, hedging when the task is doable.'
   ].join('\n');
