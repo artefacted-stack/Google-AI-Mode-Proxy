@@ -1,32 +1,34 @@
 import { constants } from '../constants.js';
 
 export const response = {
-  completion: ({ id, created, model, promptChars, content, toolCalls }) => {
+  usage: (promptChars, content) => {
     const promptTokens = Math.ceil(promptChars / constants.charsPerToken);
     const completionTokens = Math.ceil(String(content).length / constants.charsPerToken);
     return {
-      id,
-      object: 'chat.completion',
-      created,
-      model,
-      choices: [
-        {
-          index: 0,
-          message: toolCalls
-            ? { role: 'assistant', content: null, tool_calls: toolCalls }
-            : { role: 'assistant', content },
-          finish_reason: toolCalls ? 'tool_calls' : 'stop'
-        }
-      ],
-      usage: {
-        prompt_tokens: promptTokens,
-        completion_tokens: completionTokens,
-        total_tokens: promptTokens + completionTokens
-      }
+      prompt_tokens: promptTokens,
+      completion_tokens: completionTokens,
+      total_tokens: promptTokens + completionTokens
     };
   },
 
-  stream: (res, { id, created, model }) => {
+  completion: ({ id, created, model, promptChars, content, toolCalls }) => ({
+    id,
+    object: 'chat.completion',
+    created,
+    model,
+    choices: [
+      {
+        index: 0,
+        message: toolCalls
+          ? { role: 'assistant', content: null, tool_calls: toolCalls }
+          : { role: 'assistant', content },
+        finish_reason: toolCalls ? 'tool_calls' : 'stop'
+      }
+    ],
+    usage: response.usage(promptChars, content)
+  }),
+
+  stream: (res, { id, created, model, includeUsage }) => {
     const send = (delta, finishReason = null) =>
       res.write(
         `data: ${JSON.stringify({
@@ -40,6 +42,14 @@ export const response = {
 
     const ticker = setInterval(() => res.write(': keep-alive\n\n'), constants.keepAliveMs);
     let emitted = '';
+
+    const close = (promptChars, content) => {
+      clearInterval(ticker);
+      if (includeUsage) {
+        res.write(`data: ${JSON.stringify({ id, object: 'chat.completion.chunk', created, model, choices: [], usage: response.usage(promptChars, content) })}\n\n`);
+      }
+      res.end('data: [DONE]\n\n');
+    };
 
     res.writeHead(200, {
       ...response.cors,
@@ -60,8 +70,7 @@ export const response = {
         send({ content: delta });
       },
 
-      finish: (content, toolCalls) => {
-        clearInterval(ticker);
+      finish: (content, toolCalls, promptChars) => {
         if (toolCalls) {
           send({ tool_calls: toolCalls });
           send({}, 'tool_calls');
@@ -70,7 +79,7 @@ export const response = {
           if (tail !== '') send({ content: tail });
           send({}, 'stop');
         }
-        res.end('data: [DONE]\n\n');
+        close(promptChars, content);
       },
 
       fail: (outcome) => {

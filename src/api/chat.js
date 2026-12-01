@@ -43,7 +43,8 @@ export const chat = async (req, res) => {
   const model = payload.model ?? constants.modelId;
   const id = `chatcmpl-${crypto.randomBytes(8).toString('hex')}`;
   const created = Math.floor(Date.now() / constants.msPerSecond);
-  const stream = payload.stream === true ? response.stream(res, { id, created, model }) : null;
+  const includeUsage = payload.stream_options?.include_usage === true;
+  const stream = payload.stream === true ? response.stream(res, { id, created, model, includeUsage }) : null;
 
   try {
     const transcript = messages.map((message) => text.flatten(message?.content)).join('\n');
@@ -52,7 +53,7 @@ export const chat = async (req, res) => {
       if (stream === null) {
         reply.send(res, 200, response.completion({ id, created, model, promptChars: 0, content: constants.titleStub, toolCalls: null }));
       } else {
-        stream.finish(constants.titleStub, null);
+        stream.finish(constants.titleStub, null, 0);
       }
       return;
     }
@@ -66,7 +67,7 @@ export const chat = async (req, res) => {
     if (stream === null) {
       reply.send(res, 200, response.completion({ id, created, model, promptChars: prompt.length, content, toolCalls }));
     } else {
-      stream.finish(content, toolCalls);
+      stream.finish(content, toolCalls, prompt.length);
     }
   } catch (error) {
     const outcome = errors.describe(error);
