@@ -58,11 +58,12 @@ export const chat = async (req, res) => {
       return;
     }
 
-    const { prompt, doneKeys } = buildPrompt(messages, schemas);
+    const { prompt } = buildPrompt(messages, schemas, state.threadFresh);
     const onPartial = stream !== null && schemas === null ? (partial) => stream.push(partial) : null;
     const answer = await ask(prompt, onPartial);
-    const toolCalls = schemas === null ? null : tools.parse(answer, doneKeys);
-    const content = toolCalls === null && schemas !== null ? tools.strip(answer) : answer;
+    const toolCalls = schemas === null ? null : tools.parse(answer);
+    const stripped = schemas === null || toolCalls !== null ? answer : tools.strip(answer);
+    const content = stripped === '' ? answer : stripped;
 
     if (stream === null) {
       reply.send(res, 200, response.completion({ id, created, model, promptChars: prompt.length, content, toolCalls }));

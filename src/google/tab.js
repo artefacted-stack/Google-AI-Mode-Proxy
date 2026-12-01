@@ -57,6 +57,7 @@ export const tab = {
     await cli.run({ action: 'set_user_agent', tab_id: tabId, user_agent: config.tabUserAgent });
     await tab.delay(constants.tabSettleMs);
     state.tabId = tabId;
+    state.threadFresh = true;
     return tabId;
   },
 
@@ -66,6 +67,7 @@ export const tab = {
     await cli.run({ action: 'set_user_agent', tab_id: tabId, user_agent: config.tabUserAgent });
     await tab.delay(constants.tabSettleMs);
     state.tabId = tabId;
+    state.threadFresh = true;
     return tabId;
   },
 
@@ -75,6 +77,7 @@ export const tab = {
     const searching = tabs.find((entry) => new RegExp(constants.udmTabSource, 'i').test(entry.url));
     if (searching !== undefined) {
       state.tabId = searching.id;
+      state.threadFresh = false;
       return searching.id;
     }
 

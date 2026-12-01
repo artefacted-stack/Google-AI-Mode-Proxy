@@ -3,7 +3,7 @@ import { constants } from '../constants.js';
 import { args } from './args.js';
 import { text } from './text.js';
 
-export const buildPrompt = (messages, tools) => {
+export const buildPrompt = (messages, tools, fresh) => {
   const contract = [
     'ROLE: reasoning core behind an OpenAI-compatible endpoint. Act as a senior engineer: exact, terse, technically correct. No preamble, no restating the question, no apologies, no meta commentary about being a model, no emojis, no offers of further help. Reply in the language of the latest user message.',
     '',
@@ -28,12 +28,6 @@ export const buildPrompt = (messages, tools) => {
     '- Hedging or refusal when the task is doable.'
   ].join('\n');
 
-  const excerpt = (text, limit) => {
-    if (text.length <= limit) return text;
-    const side = Math.floor(limit / 2);
-    return `${text.slice(0, side)}\n..[${text.length} chars truncated]..\n${text.slice(-side)}`;
-  };
-
   const toolLine = (entry) => {
     const fn = entry.function ?? entry;
     const properties = fn.parameters?.properties ?? {};
@@ -45,35 +39,40 @@ export const buildPrompt = (messages, tools) => {
     return `- ${fn.name}(${signature})${purpose === '' ? '' : ` ${purpose}`}`;
   };
 
-  const head = (() => {
-    const lines = [contract, '', 'TOOLS'];
+  const excerpt = (value, limit) => {
+    if (value.length <= limit) return value;
+    const side = Math.floor(limit / 2);
+    return `${value.slice(0, side)}\n..[${value.length} chars truncated]..\n${value.slice(-side)}`;
+  };
+
+  const toolsBlock = (() => {
+    if (tools === null || tools === undefined || tools.length === 0) return 'TOOLS\n- none';
+    const lines = ['TOOLS'];
     const ceiling = Math.floor(config.promptBudget * constants.toolsBudgetShare);
-    for (const entry of tools ?? []) {
+    for (const entry of tools) {
       const line = toolLine(entry);
       if (lines.join('\n').length + line.length + 1 > ceiling) break;
       lines.push(line);
     }
-    if (tools === null || tools === undefined || tools.length === 0) lines.push('- none');
     return lines.join('\n');
   })();
 
-  const doneKeys = new Set();
-  const reads = {};
+  const last = messages[messages.length - 1];
 
-  for (const message of messages) {
-    if (message?.role !== 'assistant') continue;
-    for (const call of message.tool_calls ?? []) {
-      const name = call.function?.name;
-      if (!name) continue;
-      const normalized = args.normalize(call.function.arguments);
-      doneKeys.add(`${name}:${normalized}`);
-      if (name !== constants.fileReadTool) continue;
-      const path = JSON.parse(normalized).path ?? null;
-      if (path === null) continue;
-      reads[path] = (reads[path] ?? 0) + 1;
-      if (reads[path] >= constants.readRepeatLimit) doneKeys.add(`${constants.fileReadPathKey}:${path}`);
-    }
+  if (fresh === false && last !== undefined) {
+    const delta =
+      last.role === 'tool'
+        ? `TOOL RESULT (${last.name ?? 'tool'}): ${excerpt(text.flatten(last.content) || '(empty)', constants.toolTruncateAt)}`
+        : `${last.role === 'assistant' ? 'ASSISTANT' : 'USER'}: ${text.flatten(last.content).trim().slice(0, constants.messageExcerptChars)}`;
+    const reminder =
+      tools === null
+        ? 'Answer in prose only.'
+        : 'ONE call max, raw JSON on a single line: {"tool_calls":[{"name":"NAME","arguments":{...}}]}. No fences, no prose around it, no repeats. Otherwise answer in prose.';
+    const blocks = tools === null ? [delta, reminder] : [delta, toolsBlock, reminder];
+    return { prompt: blocks.join('\n\n') };
   }
+
+  const head = [contract, toolsBlock].join('\n\n');
 
   const lines = [];
   for (const message of messages) {
@@ -115,5 +114,5 @@ export const buildPrompt = (messages, tools) => {
   if (turnBlock.length > room) turnBlock = turnBlock.slice(turnBlock.length - room);
 
   const prompt = [head, systemBlock, turnBlock].filter((part) => part !== '').join('\n\n');
-  return { prompt, doneKeys };
+  return { prompt };
 };

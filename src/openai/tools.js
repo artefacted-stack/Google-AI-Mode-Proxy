@@ -34,7 +34,7 @@ export const tools = (() => {
   };
 
   return {
-    parse: (content, doneKeys) => {
+    parse: (content) => {
       const located = locate(content);
       if (located === null) return null;
 
@@ -49,10 +49,6 @@ export const tools = (() => {
         const name = candidate.name ?? candidate.tool ?? candidate.function?.name;
         if (!name) continue;
         const normalized = args.normalize(candidate.arguments ?? candidate.args ?? {});
-        const key = `${name}:${normalized}`;
-        const path = name === constants.fileReadTool ? JSON.parse(normalized).path ?? null : null;
-        const pathKey = path === null ? '' : `${constants.fileReadPathKey}:${path}`;
-        if (doneKeys.has(key) || (pathKey !== '' && doneKeys.has(pathKey))) continue;
         return [
           {
             id: `call_${crypto.randomBytes(6).toString('hex')}`,

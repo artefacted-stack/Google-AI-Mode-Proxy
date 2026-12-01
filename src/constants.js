@@ -34,11 +34,8 @@ export const constants = {
   toolTruncateAt: 1600,
   systemExcerptChars: 1200,
   retryAfterMs: 1000,
-  readRepeatLimit: 6,
   charsPerToken: 4,
   msPerSecond: 1000,
-  fileReadTool: 'file_read',
-  fileReadPathKey: 'file_read_path',
   hiddenArgument: 'tool_title',
 
   tabLineSource: 'Tab\\s+(\\d+):([^\\n]*)',
@@ -47,7 +44,6 @@ export const constants = {
   openedTabSource: 'new tab (\\d+)',
   udmTabSource: 'google\\.[a-z.]+/search\\?.*udm=50',
   googleTabSource: 'google\\.[a-z.]+/',
-  webResultsSource: 'Here are (?:top |some )?web results|\\b10 sites\\b',
   titleStubSource: '"title"\\s*:.*"category"|generate a (?:short )?title',
 
   answerMark: 'AI Mode reply for ',
