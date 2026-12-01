@@ -20,7 +20,7 @@ export const ask = async (prompt, onPartial = null) => {
     if (body.includes(constants.captchaMark)) throw errors.create(constants.codes.captcha, `Google captcha on tab ${tabId}`);
     if (body.includes(constants.limitMark)) throw errors.create(constants.codes.limit, `AI Mode limit reached on tab ${tabId}`);
 
-    const answer = extract(body);
+    const answer = extract(body, prompt);
     const usable = answer !== '' && !answer.includes(constants.thinkingMark) && answer !== constants.skipMark;
 
     if (usable) {
